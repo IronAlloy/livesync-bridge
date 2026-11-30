@@ -11,7 +11,6 @@
             "passphrase": "passphrase",
             "obfuscatePassphrase": "passphrase",
             "baseDir": "blog/",
-            "includeInternal": [".claude/**"],
             "useRemoteTweaks": true
         },
         {
@@ -49,6 +48,7 @@
                 "args": ["$filename", "$mode"]
             },
             "scanOfflineChanges": true,
+            "ignore": ["**/.git/**", "node_modules/**"],
             "useChokidar": true
         }
     ]

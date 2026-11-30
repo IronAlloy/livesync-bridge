@@ -57,10 +57,24 @@ jobs:
           password: ${{ secrets.GHCR_PAT != '' && secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
+      # The Dockerfile pins the Deno base image by digest and has no default digest, so
+      # resolve the multi-arch index digest of the DENO_VERSION tag once and build
+      # against exactly that. Printed in the summary so it can be frozen in git.
+      - name: Resolve Deno base image digest
+        id: deno
+        run: |
+          version=$(sed -n 's/^ARG DENO_VERSION=//p' docker/wise/Dockerfile)
+          digest=$(docker buildx imagetools inspect "docker.io/denoland/deno:${version}" --format '{{json .Manifest}}' | jq -r .digest)
+          case "$digest" in sha256:*) ;; *) echo "could not resolve digest for deno:${version}" >&2; exit 1;; esac
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Deno base image::denoland/deno:${version}@${digest}"
+          echo "Deno base image: \`denoland/deno:${version}@${digest}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/wise/Dockerfile
+          build-args: |
+            DENO_DIGEST=${{ steps.deno.outputs.digest }}
           push: ${{ github.ref == 'refs/heads/wise' }}
           platforms: linux/amd64,linux/arm64
           tags: |

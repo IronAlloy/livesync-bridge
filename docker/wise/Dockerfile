@@ -8,10 +8,17 @@
 #
 # Reproducibility: the Deno base image is pinned by CONTENT DIGEST (a tag can be
 # re-pushed, a digest cannot) and dependencies by deno.lock (`--frozen`).
-ARG DENO_VERSION=2.6.9
-# Multi-arch index digest of denoland/deno:2.6.9 (checked 2026-10-01). To bump: pick the
-# new tag, copy its index digest from Docker Hub, test, then update both.
-ARG DENO_DIGEST=sha256:2221eafd8a7556693307ad9889a79d4974e1844a6964acbe466ab9faa15d37bf
+#
+# Deno 2.9.7 matches upstream's Dockerfile: 2.6.9's watchFs delivered one watcher's
+# remove events to every other watcher in the process (fixed in Deno 2.7.12), and the
+# NFC path-identity storage peer is tested upstream on 2.9.x.
+ARG DENO_VERSION=2.9.7
+# Multi-arch index digest of denoland/deno:${DENO_VERSION}. Deliberately NO default:
+# a stale default digest would silently win over the tag (tag@digest pulls the digest).
+# CI (.github/workflows/wise-image.yml) resolves it from the tag and passes it in, and
+# prints it in the job summary; local builds must pass --build-arg DENO_DIGEST=sha256:...
+# To freeze it in git, copy the printed digest here as the default.
+ARG DENO_DIGEST
 
 # ----------------------------------------------------------------------------
 # Stage 1 - resolve dependencies from the checked-out sources.
