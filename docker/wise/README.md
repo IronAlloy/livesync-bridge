@@ -42,9 +42,8 @@ execution; pure retry/checkpoint logic). Not merged: #72, #74 (not needed), #45,
 ## Image
 
 * Built from `docker/wise/Dockerfile` with the repository root as context:
-  `docker build -f docker/wise/Dockerfile --build-arg DENO_DIGEST=sha256:... -t livesync-bridge:wise .`
-  (`DENO_DIGEST` has no default; CI resolves it from `DENO_VERSION` and prints it in the
-  job summary.)
+  `docker build -f docker/wise/Dockerfile -t livesync-bridge:wise .`
+  (CI fails if `DENO_DIGEST` is not the digest `DENO_VERSION` points to.)
 * The image is exactly the checked-out commit: no `git clone`, no patch files.
 * Tags: `:latest` and `:<commit sha>` (pin the SHA tag/digest in production).
 * **Pinned**: Deno base image (2.9.7) by content digest (`ARG DENO_DIGEST`), dependencies by

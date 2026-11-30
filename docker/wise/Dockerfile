@@ -13,12 +13,10 @@
 # remove events to every other watcher in the process (fixed in Deno 2.7.12), and the
 # NFC path-identity storage peer is tested upstream on 2.9.x.
 ARG DENO_VERSION=2.9.7
-# Multi-arch index digest of denoland/deno:${DENO_VERSION}. Deliberately NO default:
-# a stale default digest would silently win over the tag (tag@digest pulls the digest).
-# CI (.github/workflows/wise-image.yml) resolves it from the tag and passes it in, and
-# prints it in the job summary; local builds must pass --build-arg DENO_DIGEST=sha256:...
-# To freeze it in git, copy the printed digest here as the default.
-ARG DENO_DIGEST
+# Multi-arch index digest of denoland/deno:2.9.7 (resolved by CI on 2026-11-30).
+# tag@digest pulls the DIGEST, so bump DENO_VERSION and this together: the image
+# workflow fails if they disagree, and prints the digest for a new tag.
+ARG DENO_DIGEST=sha256:fa335acdf6b72106eda2cb6a8cb5f4187e7630e357467489db4b2e7352d5e432
 
 # ----------------------------------------------------------------------------
 # Stage 1 - resolve dependencies from the checked-out sources.
