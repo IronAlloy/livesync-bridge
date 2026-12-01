@@ -78,6 +78,17 @@ Publishing needs either a `GHCR_PAT` repository secret or the package granting t
 repository Write access (GitHub -> Packages -> livesync-bridge -> Package settings ->
 Manage Actions access).
 
+The package is **private**: pulling needs `docker login ghcr.io` with a token that has
+`read:packages`.
+
+**Retiring a tag** (how `:latest` was removed): GHCR cannot delete a tag on its own, only a
+whole package version, and that removes *every* tag on it, including SHA tags you may
+want for rollback. So first push a tiny placeholder image to the tag you are retiring,
+which moves the tag onto a version of its own. Then check that version carries only that
+tag and delete it (Packages -> livesync-bridge -> versions, or
+`gh api -X DELETE users/IronAlloy/packages/container/livesync-bridge/versions/<id>`,
+which needs the `delete:packages` scope).
+
 ## Updating from upstream
 
 ```bash
