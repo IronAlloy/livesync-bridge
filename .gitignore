@@ -6,3 +6,11 @@ vault*/*
 node_modules
 # Runtime sync data dir (created at deploy time; never commit synced content).
 data/
+
+# OS / editor / local secrets
+.DS_Store
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
