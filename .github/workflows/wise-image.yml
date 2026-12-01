@@ -26,7 +26,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -45,8 +45,8 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
           registry: ${{ env.REGISTRY }}
@@ -55,8 +55,8 @@ jobs:
           # this repository to have Write access on the package (Package settings ->
           # Manage Actions access).
           password: ${{ secrets.GHCR_PAT != '' && secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
       # The Dockerfile pins the Deno base image as DENO_VERSION@DENO_DIGEST, and tag@digest
       # pulls the digest. Fail if the pinned digest is not what the tag points to, so a
       # version bump without a matching digest cannot silently keep the old Deno.
@@ -70,7 +70,7 @@ jobs:
             echo "::error title=Deno digest mismatch::Dockerfile pins ${pinned:-<none>} but deno:${version} is ${actual}. Set ARG DENO_DIGEST=${actual}." >&2
             exit 1
           fi
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/wise/Dockerfile
