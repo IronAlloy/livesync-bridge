@@ -12,51 +12,41 @@ Upstream is [`vrtmrz/livesync-bridge`](https://github.com/vrtmrz/livesync-bridge
 | `fix/*`, `feat/*` | Clean, single-purpose branches based on upstream `main`, meant as upstream PRs (no WISE files). |
 | **`wise`** | What we build and run: upstream + the PRs/fixes below + `docker/wise/` + `.github/workflows/wise-image.yml`. Pushing to it publishes the image. |
 
-## What `wise` adds on top of upstream (as of 2026-12-01, upstream `1c25230`)
+## What `wise` adds on top of upstream (as of 2026-11-30, upstream `1c25230`)
 
 | Change | Why |
 |---|---|
-| upstream PR **#65** (danieldebuhr), **stalled-feed half only**: idle-timeout on `_changes` requests (`_fetchWithIdleTimeout`) | A silently dead TCP connection (suspend, VPN/route change) no longer stalls the live feed forever. Commonlib 0.3.1's watch reconnects on feed errors but has no idle detection. |
-| upstream PR **#75** (nuggie) retry `put()`/`delete()` on transient network failures | A network blip no longer loses a storage -> CouchDB change. Upstream #91 retries only the CouchDB -> storage direction. |
+| upstream PR **#75** (nuggie) retry `put()`/`delete()` on transient network failures | A network blip no longer loses a change. |
+| upstream PR **#65** (danieldebuhr), idle-timeout part only: abort stalled `_changes` feeds (`PeerCouchDB._fetchWithIdleTimeout`) | A silently dead TCP connection otherwise stalls the live feed forever while health still reports "watching". |
+
+Superseded by upstream and dropped on 2026-11-30 (merge of upstream `1c25230`):
+
+* PR #65's checkpoint logic: upstream now persists only Commonlib's acknowledged,
+  contiguous `_changes` position (`advanceSince`), scoped per peer and remote.
+* `ChunkFetch.ts` (fetch missing chunks directly): Commonlib >= 0.3 ships its own
+  direct chunk source (`createDirectChunkFetchSource`) for `DirectFileManipulator`.
+
+### Path identity (Unicode NFC)
+
+Upstream PR #92 added `pathNormalizationVersion` (Commonlib 0.3.1). WISE runs with
+`pathNormalizationVersion: 1` on **both** peers, matching the LiveSync plugin's
+"File Identity = Unicode NFC path identity". The bridge does NOT adopt this from remote
+tweaks: it must be set in `config.json`, and a mismatch against the database's declared
+identity stops the peer instead of syncing with the wrong document IDs. See
+`config.example.json` and upstream `readme.md` "Path identity compatibility".
 
 Both PRs were read in full before merging (no network calls, `eval` or process
-execution; pure retry/checkpoint logic). Not merged: #72, #45, #31 (conflict with the
-above). Both PRs are still open upstream. On 2026-08-21 (Commonlib 0.1.17) the
-maintainer called #65's stalled-feed part still relevant; on 2026-12-01 we re-checked
-Commonlib 0.3.1: its `_changes` request (`openChanges`) has no idle detection.
-
-The #75 give-up path returns `false` instead of throwing. With a CouchDB -> CouchDB
-peer pair that hides the failure from upstream's throw-based delivery retry; the WISE
-layout (one CouchDB peer, one storage peer) is not affected.
-
-### Dropped when merging upstream `1c25230` (now covered upstream)
-
-| Former WISE change | Replaced by |
-|---|---|
-| #65 checkpoint half (persist `since`, seed from `update_seq`) | Upstream #83/#91: Commonlib's watch acknowledges a contiguous position via `onCheckpoint` -> `PeerCouchDB.advanceSince()`, with checkpoint keys scoped per peer/remote. |
-| `ChunkFetch.ts` (fetch missing chunks directly from CouchDB, issue #41) | Commonlib 0.3.1 wires `createDirectChunkFetchSource` into `DirectFileManipulator`, so the replicator fallback is never reached; a document that still fails to load is retried by the watch with backoff. Upstream's integration test `CouchDB retries delayed chunks across three peers without checkpointing past them` passes against real CouchDB without `ChunkFetch.ts` (2026-12-01). |
-
-**First start after this merge re-reads the whole remote feed.** Upstream `readme.md`:
-"Existing checkpoints without a remote identity are not reused, so the first
-connection after upgrading reads remote changes from the beginning." The storage peer's
-`put()` does not compare against the bytes on disk, so it rewrites every vault file
-once with its current CouchDB content (mtime preserved). Expect a long first sync and
-heavy logs. Not tested: whether a file edited locally while the bridge was down can be
-overwritten by its CouchDB copy during this replay. Deploy with no local edits pending
-to be safe.
-
-**`useRemoteTweaks: true` and filename case.** If the remote vault advertises
-`handleFilenameCaseSensitive: true`, the CouchDB peer adopts it, and upstream's group
-check then refuses to connect while the storage peer stays `false`. Set the same value
-on the storage peer if that happens.
+execution; pure retry/checkpoint logic). Not merged: #72, #74 (not needed), #45, #31
+(conflict with the above).
 
 ## Image
 
 * Built from `docker/wise/Dockerfile` with the repository root as context:
   `docker build -f docker/wise/Dockerfile -t livesync-bridge:wise .`
+  (CI fails if `DENO_DIGEST` is not the digest `DENO_VERSION` points to.)
 * The image is exactly the checked-out commit: no `git clone`, no patch files.
 * Tags: `:latest` and `:<commit sha>` (pin the SHA tag/digest in production).
-* **Pinned**: Deno base image by content digest (`ARG DENO_DIGEST`), dependencies by
+* **Pinned**: Deno base image (2.9.7) by content digest (`ARG DENO_DIGEST`), dependencies by
   `deno.lock` (`--frozen`), source by the commit.
 * Runs as uid 1000 (`bridge`). The vault bind mount **must be on a case-insensitive
   filesystem** (ext4 casefold / APFS): the storage peer runs with

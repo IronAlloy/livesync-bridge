@@ -21,6 +21,7 @@ import {
 import { minimatch } from "minimatch";
 import { promiseWithResolver } from "octagonal-wheels/promises";
 import { LOG_LEVEL_NOTICE } from "octagonal-wheels/common/logger";
+import { withRetry } from "./util.ts";
 
 type ManipulatorMetaEntry = Parameters<DirectFileManipulator["getByMeta"]>[0];
 type ManipulatorReadyEntry = Awaited<ReturnType<DirectFileManipulator["getByMeta"]>>;
@@ -302,7 +303,7 @@ export class PeerCouchDB extends Peer {
     // JSON. A half-ready CouchDB (or a proxy error page) returns a non-JSON body —
     // exactly the case that used to crash the bridge — so we treat it as "not
     // ready yet" and let the caller retry, fast, instead of waiting on a hung init.
-    private async _probeCouch(timeoutMs = 10000): Promise<void> {
+    private async _probeCouch(timeoutMs = 10000): Promise<Record<string, unknown>> {
         // Read straight from config (the manipulator may not be built yet, and these
         // are the same credentials it will use).
         const url = `${this.config.url}/${this.config.database}`;
@@ -322,7 +323,8 @@ export class PeerCouchDB extends Peer {
             await res.body?.cancel();
             throw new Error(`CouchDB not ready: HTTP ${res.status}`);
         }
-        await res.json();
+        // The db info doc — callers use update_seq to seed the watch checkpoint.
+        return await res.json() as Record<string, unknown>;
     }
 
     // Is CouchDB up and serving right now? Uses the same success threshold as the
@@ -452,8 +454,6 @@ export class PeerCouchDB extends Peer {
                 this.setSetting("since", "");
                 this.normalLog(`Remote database looks like rebuilt. fetch from the first again.`);
                 this.setSetting("remote-created", `${created}`);
-            } else {
-                this.normalLog(`Watch starting from ${this.man.since}`);
             }
             this.man.beginWatch(async (entry) => {
                 const resolved = this._resolveMetadataPath(entry.path);
