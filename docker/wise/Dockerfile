@@ -8,10 +8,12 @@
 #
 # Reproducibility: the Deno base image is pinned by CONTENT DIGEST (a tag can be
 # re-pushed, a digest cannot) and dependencies by deno.lock (`--frozen`).
-ARG DENO_VERSION=2.6.9
-# Multi-arch index digest of denoland/deno:2.6.9 (checked 2026-10-01). To bump: pick the
+ARG DENO_VERSION=2.9.7
+# Multi-arch index digest of denoland/deno:2.9.7 (checked 2026-12-01). To bump: pick the
 # new tag, copy its index digest from Docker Hub, test, then update both.
-ARG DENO_DIGEST=sha256:2221eafd8a7556693307ad9889a79d4974e1844a6964acbe466ab9faa15d37bf
+# Keep >= 2.7.12: older Deno delivers one watchFs watcher's remove events to every
+# other watcher in the process (denoland/deno#27558); upstream 158a882.
+ARG DENO_DIGEST=sha256:fa335acdf6b72106eda2cb6a8cb5f4187e7630e357467489db4b2e7352d5e432
 
 # ----------------------------------------------------------------------------
 # Stage 1 - resolve dependencies from the checked-out sources.
