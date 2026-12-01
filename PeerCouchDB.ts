@@ -209,7 +209,8 @@ export class PeerCouchDB extends Peer {
         } catch (ex) {
             // Exhausted retries: never throw (that would kill the daemon). Clear the
             // dedup cache so a later re-dispatch / offline scan re-attempts this path.
-            this.cache.set(pathSrc, "");
+            // The cache is keyed by path identity (see Peer.isRepeating), not the raw path.
+            this.cache.set(this.pathIdentityKey(pathSrc), "");
             this.receiveLog(` ${path} DELETE gave up after retries: ${(ex as Error)?.message ?? ex}`, LOG_LEVEL_NOTICE);
             return false;
         }
@@ -260,7 +261,8 @@ export class PeerCouchDB extends Peer {
         } catch (ex) {
             // Exhausted retries: never throw (that would kill the daemon). Clear the
             // dedup cache so a later re-dispatch / offline scan re-attempts this path.
-            this.cache.set(pathSrc, "");
+            // The cache is keyed by path identity (see Peer.isRepeating), not the raw path.
+            this.cache.set(this.pathIdentityKey(pathSrc), "");
             this.receiveLog(` ${path} PUT gave up after retries: ${(ex as Error)?.message ?? ex}`, LOG_LEVEL_NOTICE);
             return false;
         }
