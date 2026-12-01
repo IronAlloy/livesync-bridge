@@ -12,13 +12,28 @@ Upstream is [`vrtmrz/livesync-bridge`](https://github.com/vrtmrz/livesync-bridge
 | `fix/*`, `feat/*` | Clean, single-purpose branches based on upstream `main`, meant as upstream PRs (no WISE files). |
 | **`wise`** | What we build and run: upstream + the PRs/fixes below + `docker/wise/` + `.github/workflows/wise-image.yml`. Pushing to it publishes the image. |
 
-## What `wise` adds on top of upstream (as of 2026-10-02, upstream `c3760be`)
+## What `wise` adds on top of upstream (as of 2026-11-30, upstream `1c25230`)
 
 | Change | Why |
 |---|---|
-| upstream PR **#65** (danieldebuhr) persist watch checkpoint, abort stalled `_changes` feeds | A restart resumes where it stopped instead of skipping changes made while it was down; a silently dead connection no longer stalls the feed forever. |
 | upstream PR **#75** (nuggie) retry `put()`/`delete()` on transient network failures | A network blip no longer loses a change. |
-| **fix: fetch missing chunks directly from CouchDB** (`ChunkFetch.ts`; upstream issue #41) | Without it a document that arrives before its chunks fails to load (older builds: process crash `Method not implemented`). |
+| upstream PR **#65** (danieldebuhr), idle-timeout part only: abort stalled `_changes` feeds (`PeerCouchDB._fetchWithIdleTimeout`) | A silently dead TCP connection otherwise stalls the live feed forever while health still reports "watching". |
+
+Superseded by upstream and dropped on 2026-11-30 (merge of upstream `1c25230`):
+
+* PR #65's checkpoint logic: upstream now persists only Commonlib's acknowledged,
+  contiguous `_changes` position (`advanceSince`), scoped per peer and remote.
+* `ChunkFetch.ts` (fetch missing chunks directly): Commonlib >= 0.3 ships its own
+  direct chunk source (`createDirectChunkFetchSource`) for `DirectFileManipulator`.
+
+### Path identity (Unicode NFC)
+
+Upstream PR #92 added `pathNormalizationVersion` (Commonlib 0.3.1). WISE runs with
+`pathNormalizationVersion: 1` on **both** peers, matching the LiveSync plugin's
+"File Identity = Unicode NFC path identity". The bridge does NOT adopt this from remote
+tweaks: it must be set in `config.json`, and a mismatch against the database's declared
+identity stops the peer instead of syncing with the wrong document IDs. See
+`config.example.json` and upstream `readme.md` "Path identity compatibility".
 
 Both PRs were read in full before merging (no network calls, `eval` or process
 execution; pure retry/checkpoint logic). Not merged: #72, #74 (not needed), #45, #31
@@ -28,9 +43,10 @@ execution; pure retry/checkpoint logic). Not merged: #72, #74 (not needed), #45,
 
 * Built from `docker/wise/Dockerfile` with the repository root as context:
   `docker build -f docker/wise/Dockerfile -t livesync-bridge:wise .`
+  (CI fails if `DENO_DIGEST` is not the digest `DENO_VERSION` points to.)
 * The image is exactly the checked-out commit: no `git clone`, no patch files.
 * Tags: `:latest` and `:<commit sha>` (pin the SHA tag/digest in production).
-* **Pinned**: Deno base image by content digest (`ARG DENO_DIGEST`), dependencies by
+* **Pinned**: Deno base image (2.9.7) by content digest (`ARG DENO_DIGEST`), dependencies by
   `deno.lock` (`--frozen`), source by the commit.
 * Runs as uid 1000 (`bridge`). The vault bind mount **must be on a case-insensitive
   filesystem** (ext4 casefold / APFS): the storage peer runs with
@@ -69,5 +85,5 @@ git checkout wise && git merge main   # re-run: deno task check lint test
 ```
 
 Drop a PR from `wise` once upstream has merged it (the merge will report it as already
-applied). Re-test the missing-chunk behaviour (document replicated before its chunks)
-after every upstream library bump.
+applied). Re-test the missing-chunk behaviour (document replicated before its chunks) and the
+NFC path identity after every upstream library bump.

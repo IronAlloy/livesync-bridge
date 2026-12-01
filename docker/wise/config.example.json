@@ -10,13 +10,17 @@
       "passphrase": "",
       "obfuscatePassphrase": "",
       "baseDir": "",
-      "useRemoteTweaks": true
+      "useRemoteTweaks": true,
+      "pathNormalizationVersion": 1,
+      "handleFilenameCaseSensitive": false
     },
     {
       "type": "storage",
       "name": "local-vault",
       "baseDir": "data/vault/",
-      "scanOfflineChanges": true
+      "scanOfflineChanges": true,
+      "pathNormalizationVersion": 1,
+      "handleFilenameCaseSensitive": false
     }
   ]
 }
