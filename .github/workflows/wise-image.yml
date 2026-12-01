@@ -57,6 +57,19 @@ jobs:
           password: ${{ secrets.GHCR_PAT != '' && secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
+      # The Dockerfile pins the Deno base image as DENO_VERSION@DENO_DIGEST, and tag@digest
+      # pulls the digest. Fail if the pinned digest is not what the tag points to, so a
+      # version bump without a matching digest cannot silently keep the old Deno.
+      - name: Verify Deno base image digest
+        run: |
+          version=$(sed -n 's/^ARG DENO_VERSION=//p' docker/wise/Dockerfile)
+          pinned=$(sed -n 's/^ARG DENO_DIGEST=//p' docker/wise/Dockerfile)
+          actual=$(docker buildx imagetools inspect "docker.io/denoland/deno:${version}" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "::notice title=Deno base image::denoland/deno:${version}@${actual}"
+          if [ "$pinned" != "$actual" ]; then
+            echo "::error title=Deno digest mismatch::Dockerfile pins ${pinned:-<none>} but deno:${version} is ${actual}. Set ARG DENO_DIGEST=${actual}." >&2
+            exit 1
+          fi
       - uses: docker/build-push-action@v6
         with:
           context: .

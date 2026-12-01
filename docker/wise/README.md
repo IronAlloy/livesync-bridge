@@ -88,9 +88,9 @@ git checkout wise && git merge main   # re-run: deno task check lint test
 repository. Check with `git remote -v`.)
 
 Drop a PR from `wise` once upstream has merged it (the merge will report it as already
-applied). Re-test the missing-chunk behaviour (document replicated before its chunks)
-after every upstream library bump. Keep `DENO_VERSION` in `docker/wise/Dockerfile` in
-step with upstream's `Dockerfile`.
+applied). Re-test the missing-chunk behaviour (document replicated before its chunks) and the
+NFC path identity after every upstream library bump. Keep `DENO_VERSION` in
+`docker/wise/Dockerfile` in step with upstream's `Dockerfile`.
 
 On macOS (checked 2026-12-01, Deno 2.9.8), these unit tests fail identically on clean
 upstream `1c25230`, so a local failure there says nothing about a WISE change. CI runs

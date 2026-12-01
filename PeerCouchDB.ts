@@ -9,7 +9,7 @@ import { PeerCouchDBConf, FileData } from "./types.ts";
 import { decodeBinary } from "@vrtmrz/livesync-commonlib/compat/string_and_binary/convert";
 import { isPlainText } from "@vrtmrz/livesync-commonlib/compat/string_and_binary/path";
 import { DispatchFun, Peer, PeerHealth } from "./Peer.ts";
-import { normaliseIdDerivationKey, withRetry } from "./util.ts";
+import { normaliseIdDerivationKey } from "./util.ts";
 import { assertPeerMatchesRemoteCase, getPeerPathNormalizationVersion } from "./pathIdentity.ts";
 import {
     createBinaryBlob,
