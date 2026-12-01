@@ -10,7 +10,6 @@ import { decodeBinary } from "@vrtmrz/livesync-commonlib/compat/string_and_binar
 import { isPlainText } from "@vrtmrz/livesync-commonlib/compat/string_and_binary/path";
 import { DispatchFun, Peer, PeerHealth } from "./Peer.ts";
 import { normaliseIdDerivationKey, withRetry } from "./util.ts";
-import { installChunkFetcher } from "./ChunkFetch.ts";
 import { assertPeerMatchesRemoteCase, getPeerPathNormalizationVersion } from "./pathIdentity.ts";
 import {
     createBinaryBlob,
@@ -86,10 +85,6 @@ export class PeerCouchDB extends Peer {
             // that into a normal feed error, which the watch's own 10s reconnect handles.
             fetch: (request, init) => this._fetchWithIdleTimeout(request, init),
         });
-        // The library needs an "active replicator" to fetch chunks it does not hold;
-        // the bridge has none, so documents whose chunks arrive after the document
-        // itself failed to load (see ChunkFetch.ts).
-        installChunkFetcher(this.man, (m) => this.normalLog(m));
         // Unbound legacy checkpoints are not reused; read this remote from the beginning.
         this.man.since = this.getSetting("since") ?? "";
         if (prev) void prev.close().catch(() => {});
