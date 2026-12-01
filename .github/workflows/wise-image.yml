@@ -4,7 +4,8 @@ name: WISE image
 # fork. Runs upstream's own gates (check, lint, unit tests, CouchDB integration tests)
 # first, so a failing change never produces an image.
 #
-# Every push to `wise` moves `:latest`. Production hosts may watch that tag, so only push
+# Every push to `wise` moves `:wise` (no `:latest`: this is a fork's build, so it must be
+# asked for by name). Production hosts may watch that tag, so only push
 # to `wise` when you intend to ship. Pull requests into `wise` and `workflow_dispatch` runs
 # on other branches build and test but do NOT publish.
 
@@ -77,7 +78,7 @@ jobs:
           push: ${{ github.ref == 'refs/heads/wise' }}
           platforms: linux/amd64,linux/arm64
           tags: |
-            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:wise
             ${{ env.IMAGE }}:${{ github.sha }}
           provenance: false
           cache-from: type=gha

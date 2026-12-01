@@ -45,7 +45,9 @@ execution; pure retry/checkpoint logic). Not merged: #72, #74 (not needed), #45,
   `docker build -f docker/wise/Dockerfile -t livesync-bridge:wise .`
   (CI fails if `DENO_DIGEST` is not the digest `DENO_VERSION` points to.)
 * The image is exactly the checked-out commit: no `git clone`, no patch files.
-* Tags: `:latest` and `:<commit sha>` (pin the SHA tag/digest in production).
+* Tags: `:wise` (floating, moved by every push to `wise`) and `:<commit sha>` (pin the
+  SHA tag/digest in production). There is deliberately no `:latest`: this is a fork's
+  build, so an untagged `docker pull` must not silently get it.
 * **Pinned**: Deno base image (2.9.7) by content digest (`ARG DENO_DIGEST`), dependencies by
   `deno.lock` (`--frozen`), source by the commit.
 * Runs as uid 1000 (`bridge`). The vault bind mount **must be on a case-insensitive
@@ -69,7 +71,7 @@ container recreation (the directory is created owned by uid 1000).
 
 1. Work on a branch; open a PR into `wise` (CI runs check, lint, unit and integration
    tests, and builds the image without publishing).
-2. Merge to `wise` => CI publishes `:latest` and `:<sha>`.
+2. Merge to `wise` => CI publishes `:wise` and `:<sha>`.
 3. Production pulls by digest/SHA and swaps the container; rollback = previous SHA tag.
 
 Publishing needs either a `GHCR_PAT` repository secret or the package granting this
