@@ -43,12 +43,14 @@ execution; pure retry/checkpoint logic). Not merged: #72, #74 (not needed), #45,
 
 * Built from `docker/wise/Dockerfile` with the repository root as context:
   `docker build -f docker/wise/Dockerfile -t livesync-bridge:wise .`
-  (CI fails if `DENO_DIGEST` is not the digest `DENO_VERSION` points to.)
+  (CI fails if the two `FROM` lines differ, or if their digest is not the one the tag
+  points to.)
 * The image is exactly the checked-out commit: no `git clone`, no patch files.
 * Tags: `:wise` (floating, moved by every push to `wise`) and `:<commit sha>` (pin the
   SHA tag/digest in production). There is deliberately no `:latest`: this is a fork's
   build, so an untagged `docker pull` must not silently get it.
-* **Pinned**: Deno base image (2.9.7) by content digest (`ARG DENO_DIGEST`), dependencies by
+* **Pinned**: Deno base image (2.9.7) by content digest, written out on both `FROM` lines so
+  Dependabot (`.github/dependabot.yml` on `main`) can bump it; dependencies by
   `deno.lock` (`--frozen`), source by the commit.
 * Runs as uid 1000 (`bridge`). The vault bind mount **must be on a case-insensitive
   filesystem** (ext4 casefold / APFS): the storage peer runs with
@@ -102,8 +104,8 @@ repository. Check with `git remote -v`.)
 
 Drop a PR from `wise` once upstream has merged it (the merge will report it as already
 applied). Re-test the missing-chunk behaviour (document replicated before its chunks) and the
-NFC path identity after every upstream library bump. Keep `DENO_VERSION` in
-`docker/wise/Dockerfile` in step with upstream's `Dockerfile`.
+NFC path identity after every upstream library bump. Keep the Deno version on the `FROM`
+lines of `docker/wise/Dockerfile` in step with upstream's `Dockerfile`.
 
 On macOS (checked 2026-12-01, Deno 2.9.8), these unit tests fail identically on clean
 upstream `1c25230`, so a local failure there says nothing about a WISE change. CI runs

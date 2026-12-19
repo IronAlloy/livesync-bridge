@@ -58,25 +58,39 @@ jobs:
           password: ${{ secrets.GHCR_PAT != '' && secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
-      # The Dockerfile pins the Deno base image as DENO_VERSION@DENO_DIGEST, and tag@digest
-      # pulls the digest. Fail if the pinned digest is not what the tag points to, so a
-      # version bump without a matching digest cannot silently keep the old Deno.
+      # The Dockerfile pins the Deno base image as denoland/deno:<version>@<digest> on both
+      # FROM lines, and tag@digest pulls the digest. Fail if the two FROM lines differ, or
+      # if the pinned digest is not what the tag points to, so a version bump without a
+      # matching digest cannot silently keep the old Deno.
       - name: Verify Deno base image digest
+        id: base
         run: |
-          version=$(sed -n 's/^ARG DENO_VERSION=//p' docker/wise/Dockerfile)
-          pinned=$(sed -n 's/^ARG DENO_DIGEST=//p' docker/wise/Dockerfile)
+          refs=$(awk 'toupper($1) == "FROM" { for (i = 2; i <= NF; i++) if ($i !~ /^--/) { print $i; break } }' docker/wise/Dockerfile | sort -u)
+          if [ "$(printf '%s\n' "$refs" | wc -l)" -ne 1 ]; then
+            echo "::error title=Deno base mismatch::the FROM lines differ: $(echo $refs)" >&2
+            exit 1
+          fi
+          image=${refs%%@*}; version=${image##*:}
+          pinned=${refs#*@}; [ "$pinned" = "$refs" ] && pinned=""
           actual=$(docker buildx imagetools inspect "docker.io/denoland/deno:${version}" --format '{{json .Manifest}}' | jq -r .digest)
           echo "::notice title=Deno base image::denoland/deno:${version}@${actual}"
           if [ "$pinned" != "$actual" ]; then
-            echo "::error title=Deno digest mismatch::Dockerfile pins ${pinned:-<none>} but deno:${version} is ${actual}. Set ARG DENO_DIGEST=${actual}." >&2
+            echo "::error title=Deno digest mismatch::Dockerfile pins ${pinned:-<none>} but deno:${version} is ${actual}. Set both FROM lines to denoland/deno:${version}@${actual}." >&2
             exit 1
           fi
+          # Stamped as org.opencontainers.image.base.*: the WISE host's
+          # check-major-upgrades.sh reads them (base gone, new major, image stale).
+          echo "name=denoland/deno:${version}" >> "$GITHUB_OUTPUT"
+          echo "digest=${pinned}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/wise/Dockerfile
           push: ${{ github.ref == 'refs/heads/wise' }}
           platforms: linux/amd64,linux/arm64
+          labels: |
+            org.opencontainers.image.base.name=${{ steps.base.outputs.name }}
+            org.opencontainers.image.base.digest=${{ steps.base.outputs.digest }}
           tags: |
             ${{ env.IMAGE }}:wise
             ${{ env.IMAGE }}:${{ github.sha }}
