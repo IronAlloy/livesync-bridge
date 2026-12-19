@@ -1,0 +1,18 @@
+# Dependabot reads this file only from the default branch (main). The WISE image is
+# built from the `wise` branch (docker/wise/Dockerfile, .github/workflows/wise-image.yml),
+# so target-branch points the updates there.
+version: 2
+updates:
+  # Deno base image of the WISE build. Both FROM lines pin denoland/deno:<version>@<digest>
+  # literally so this can bump tag and digest together; the image workflow verifies them.
+  - package-ecosystem: docker
+    directory: /docker/wise
+    target-branch: wise
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: UTC
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "docker(wise)"

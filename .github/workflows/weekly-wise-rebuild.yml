@@ -1,0 +1,27 @@
+name: Weekly WISE image rebuild
+
+# Scheduled workflows run only from the default branch (main), but the WISE image is
+# built from `wise` by wise-image.yml. This dispatches that workflow on `wise` once a
+# week, so the image is rebuilt (tests first) even when nothing was pushed. The Deno base
+# is digest-pinned, so a rebuild keeps the same Deno; Dependabot (.github/dependabot.yml)
+# proposes new Deno versions. If denoland/deno re-pushes the pinned tag, the rebuild fails
+# its digest check: that is the signal to take Dependabot's PR.
+# Note: GitHub disables schedules in a public repository after 60 days without activity;
+# the WISE host's check-major-upgrades.sh then reports the image as stale.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"   # Mondays 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: write   # to dispatch wise-image.yml (a workflow_dispatch from GITHUB_TOKEN does start a run)
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch wise-image.yml on the wise branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run wise-image.yml --repo "$GITHUB_REPOSITORY" --ref wise
