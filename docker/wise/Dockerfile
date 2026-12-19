@@ -12,16 +12,17 @@
 # Deno 2.9.7 matches upstream's Dockerfile: 2.6.9's watchFs delivered one watcher's
 # remove events to every other watcher in the process (fixed in Deno 2.7.12), and the
 # NFC path-identity storage peer is tested upstream on 2.9.x.
-ARG DENO_VERSION=2.9.7
-# Multi-arch index digest of denoland/deno:2.9.7 (resolved by CI on 2026-11-30).
-# tag@digest pulls the DIGEST, so bump DENO_VERSION and this together: the image
-# workflow fails if they disagree, and prints the digest for a new tag.
-ARG DENO_DIGEST=sha256:fa335acdf6b72106eda2cb6a8cb5f4187e7630e357467489db4b2e7352d5e432
+#
+# The pin is written out literally on BOTH FROM lines (multi-arch index digest of
+# denoland/deno:2.9.7, resolved by CI on 2026-11-30), not through ARGs, so Dependabot
+# can read and bump it. tag@digest pulls the DIGEST, so tag and digest move together:
+# the image workflow fails if they disagree or the two FROM lines differ, and prints
+# the digest for a new tag.
 
 # ----------------------------------------------------------------------------
 # Stage 1 - resolve dependencies from the checked-out sources.
 # ----------------------------------------------------------------------------
-FROM denoland/deno:${DENO_VERSION}@${DENO_DIGEST} AS builder
+FROM denoland/deno:2.9.7@sha256:fa335acdf6b72106eda2cb6a8cb5f4187e7630e357467489db4b2e7352d5e432 AS builder
 WORKDIR /app
 # Pin the deno cache inside /app so stage 2's COPY carries JSR/npm metadata forward;
 # otherwise the runtime image would fetch jsr.io at startup (fails without egress).
@@ -35,7 +36,7 @@ RUN find /app/dat -mindepth 1 -delete
 # ----------------------------------------------------------------------------
 # Stage 2 - runtime.
 # ----------------------------------------------------------------------------
-FROM denoland/deno:${DENO_VERSION}@${DENO_DIGEST}
+FROM denoland/deno:2.9.7@sha256:fa335acdf6b72106eda2cb6a8cb5f4187e7630e357467489db4b2e7352d5e432
 
 LABEL org.opencontainers.image.source="https://github.com/IronAlloy/livesync-bridge" \
       org.opencontainers.image.description="Obsidian Self-hosted LiveSync bridge (CouchDB <-> filesystem), WISE build" \
